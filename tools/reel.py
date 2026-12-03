@@ -288,7 +288,7 @@ def scene_bar_compare(ctx, sc, t, layer):
         if p > 0:
             d.rounded_rectangle([S(x), S(base_y - h), S(x + bw), S(base_y)], radius=S(18), fill=col + (255,))
             text_center(d, (S(x + bw / 2), S(base_y - h - 50)),
-                        fmt(b["value"] * p, pre, suf, cmp_), fv, col + (255,))
+                        fmt(b["value"] * p, pre, suf, cmp_, sc.get("decimals", 0)), fv, col + (255,))
         la = int(255 * ease_out_cubic((t - st) / 0.5))
         text_center(d, (S(x + bw / 2), S(base_y + 44)), b["label"], fl, th["fg"] + (la,))
         if b.get("sub"):
