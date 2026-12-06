@@ -93,7 +93,7 @@ def coin_at(d, cx, cy, r, t, lines, mood="smile", enter=True):
     mood_now = mood
     for l in lines:
         if l["at"] <= t and l.get("mood"): mood_now = l["mood"]
-    blink = t % 3.3 < 0.12
+    blink = t > 0.8 and t % 3.3 < 0.12
     wave = (0.5 + 0.5 * math.sin(t * 6)) if m and m.get("wave", True) else 0
     draw_coin(d, cx, cy + (1 - clamp(ent, 0, 1.1)) * 260 - bob, r * clamp(ent, 0.01, 1.08), t=t, talk=talk, blink=blink, mood=mood_now, wave=wave)
 
@@ -183,3 +183,73 @@ def scene_versus(ctx, sc, t, layer):
                 if sub: text_center(d, (S(x + off), S(y + 154)), sub, fs, th["fg"] + (a,))
         y += 216
     coin_at(d, sc.get("coin_x", 950), sc.get("coin_y", 1300), sc.get("coin_r", 70), t, sc.get("lines", []), enter=False)
+
+
+def _fit_font(text, size, max_w):
+    f = font(R.F_BLACK, S(size))
+    while f.getlength(text) > S(max_w) and size > 40:
+        size -= 6; f = font(R.F_BLACK, S(size))
+    return f, size
+
+
+def scene_hook(ctx, sc, t, layer):
+    """Attention-grabbing opener (1.5-3 s). Frame 0 is already striking.
+    style "slam": a huge number crashes in with shake + bass hit, Penny reacts.
+    style "buzzer": Penny states a myth, then a buzzer + red X stamps WRONG."""
+    d = ImageDraw.Draw(layer); th = ctx.th
+    style = sc.get("style", "slam")
+    lines = sc.get("lines", [])
+    if style == "slam":
+        k = clamp(t / 0.22)
+        scale = 1.35 - 0.35 * ease_out_back(k, 2.2)
+        size = sc.get("size", 260) * scale
+        f, _ = _fit_font(sc["big"], size, 980)
+        col = ctx.col(sc.get("color", "accent4"))
+        text_center(d, (S(540), S(sc.get("big_y", 640))), sc["big"], f, col + (255,))
+        if sc.get("sub"):
+            draw_words(layer, sc["sub"], sc.get("sub_size", 64), 540, sc.get("sub_y", 800), t, ctx, path=R.F_BLACK,
+                       start=-2.0 if sc.get("sub_instant", True) else 0.15, max_w=940)
+        # burst lines around the number for the first moments
+        if t < 0.6:
+            a = int(255 * (1 - t / 0.6))
+            for i in range(12):
+                ang = i * math.pi / 6 + 0.2
+                r0, r1 = 330 + 80 * (t / 0.6), 420 + 140 * (t / 0.6)
+                d.line([S(540 + math.cos(ang) * r0), S(640 + math.sin(ang) * r0 * 0.7),
+                        S(540 + math.cos(ang) * r1), S(640 + math.sin(ang) * r1 * 0.7)], fill=th["accent2"] + (a,), width=S(10))
+        coin_at(d, sc.get("coin_x", 540), sc.get("coin_y", 1180), sc.get("coin_r", 140), t, lines, mood="shock", enter=False)
+    else:  # buzzer
+        buzz = sc.get("buzz", 1.6)
+        coin_at(d, 540, sc.get("coin_y", 1100), sc.get("coin_r", 165), t, lines, mood="smug" if t < buzz else "shock", enter=False)
+        m = lines[0] if lines else None
+        if m:
+            fm = font(R.F_BOLD, S(54))
+            rows, rh, sp = layout_words([m["text"]], fm, S(820))
+            bh = len(rows) * rh / R.SS + 46
+            bw = max(sum(w for _, _, w in r_) + sp * (len(r_) - 1) for r_ in rows) / R.SS + 64
+            y0 = 760 - bh
+            d.rounded_rectangle([S(540 - bw / 2), S(y0), S(540 + bw / 2), S(y0 + bh)], radius=S(36), fill=(250, 246, 240, 255))
+            d.polygon([(S(515), S(y0 + bh - 2)), (S(565), S(y0 + bh - 2)), (S(540), S(y0 + bh + 34))], fill=(250, 246, 240, 255))
+            yy = S(y0 + 23)
+            for r_ in rows:
+                row_w = sum(w for _, _, w in r_) + sp * (len(r_) - 1)
+                xx = S(540) - row_w / 2
+                for w, hl, ww in r_:
+                    d.text((xx, yy), w, font=fm, fill=((30, 150, 100) if hl else (20, 24, 32)) + (255,)); xx += ww + sp
+                yy += rh
+        if sc.get("title"):
+            draw_words(layer, sc["title"], sc.get("title_size", 70), 540, 300, t, ctx, path=R.F_BLACK, start=-2.0, max_w=940)
+        if t >= buzz:
+            k = clamp((t - buzz) / 0.18)
+            s_ = 1.6 - 0.6 * ease_out_back(k, 2.0)
+            red = (235, 64, 80)
+            cx, cy, r = 540, 860, 300 * s_
+            w = S(46 * s_)
+            d.line([S(cx - r), S(cy - r), S(cx + r), S(cy + r)], fill=red + (235,), width=w)
+            d.line([S(cx - r), S(cy + r), S(cx + r), S(cy - r)], fill=red + (235,), width=w)
+            f, _ = _fit_font("WRONG", 170 * s_, 900)
+            # stamp box
+            tw = f.getlength("WRONG") / R.SS
+            d.rounded_rectangle([S(540 - tw / 2 - 30), S(cy - 120 * s_), S(540 + tw / 2 + 30), S(cy + 120 * s_)],
+                                radius=S(24), outline=red + (255,), width=S(14 * s_), fill=(13, 17, 23, 200))
+            text_center(d, (S(540), S(cy)), "WRONG", f, red + (255,))

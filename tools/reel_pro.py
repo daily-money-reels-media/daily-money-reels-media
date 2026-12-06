@@ -277,6 +277,11 @@ def build_audio(spec, total, out):
         for tk in sc.get("ticks", []):
             s0 = int((before + tk) * SR); m = int(0.04 * SR); x = tt(m)
             if s0 + m < n: sfx[s0:s0 + m] += 0.2 * np.exp(-x * 120) * np.sin(2 * np.pi * 2400 * x)
+        for bz in sc.get("buzz_sfx", []):
+            s0 = int((before + bz) * SR); m = int(0.5 * SR); x = tt(m)
+            if s0 + m < n:
+                sq = np.sign(np.sin(2 * np.pi * 98 * x)) + 0.5 * np.sign(np.sin(2 * np.pi * 147 * x))
+                sfx[s0:s0 + m] += 0.22 * sq * np.minimum(1, (0.5 - x) / 0.05)
         for hit in sc.get("hits", []):
             s0 = int((before + hit) * SR); m = int(0.6 * SR); x = tt(m)
             if s0 + m < n:
@@ -305,7 +310,7 @@ def main():
     spec = json.load(open(sys.argv[1]))
     R.SCENES["stage"] = scene_stage
     import coin
-    R.SCENES["host"] = coin.scene_host; R.SCENES["versus"] = coin.scene_versus
+    R.SCENES["host"] = coin.scene_host; R.SCENES["versus"] = coin.scene_versus; R.SCENES["hook"] = coin.scene_hook
     ctx = R.Ctx(spec)
     scenes = spec["scenes"]; total = sum(s["duration"] for s in scenes)
     if "--frames" in sys.argv:
