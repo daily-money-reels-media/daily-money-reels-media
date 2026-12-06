@@ -505,7 +505,7 @@ def scene_quiz(ctx, sc, t, layer):
     d = ImageDraw.Draw(layer)
     th = ctx.th
     draw_words(layer, sc["question"], sc.get("q_size", 64), 540, 300, t, ctx, path=F_BLACK, max_w=920)
-    fo = font(F_BLACK, S(64)); fl = font(F_BLACK, S(44))
+    fo = font(F_BLACK, S(sc.get("opt_size", 64))); fl = font(F_BLACK, S(44))
     rv = sc["reveal"]
     for i, opt in enumerate(sc["options"]):
         st = 0.4 + i * 0.25
