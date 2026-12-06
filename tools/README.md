@@ -9,3 +9,8 @@ Voices: `pip install --break-system-packages kokoro-onnx soundfile`, then downlo
 https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 into `/home/claude/voices/`.
 
 Final encode is capped at 12 Mbps (re-encode with `-crf 17 -maxrate 12M -bufsize 24M` if the file comes out larger).
+
+## Retention rules (from the first week's data)
+- The hook scene (`host`, scene 0) must set `"instant": true` so frame 0 is fully drawn (title, Penny, speech bubble). Early reels opened on a blank dark frame and 80-100% of viewers skipped in the first 3 seconds.
+- Penny's first line starts at ~0.1 s and is a curiosity gap or surprising number, under ~10 words.
+- Keep reels 25-32 seconds (average watch time was only 4-9 s on 40-48 s reels): hook, one chart or comparison, quiz, reveal, one-line takeaway, outro.

@@ -101,14 +101,18 @@ def coin_at(d, cx, cy, r, t, lines, mood="smile", enter=True):
 def scene_host(ctx, sc, t, layer):
     """Penny centre stage, speech bubble above her with karaoke text."""
     d = ImageDraw.Draw(layer); th = ctx.th
+    instant = sc.get("instant", False)   # first frame fully drawn: no entrance animations
     if sc.get("title"):
-        draw_words(layer, sc["title"], sc.get("title_size", 78), 540, 300, t, ctx, path=R.F_BLACK, max_w=940)
+        draw_words(layer, sc["title"], sc.get("title_size", 78), 540, 300, t, ctx, path=R.F_BLACK, max_w=940,
+                   start=-2.0 if instant else 0.0)
     lines = sc["lines"]
-    coin_at(d, 540, sc.get("coin_y", 1060), sc.get("coin_r", 165), t, lines)
+    coin_at(d, 540, sc.get("coin_y", 1060), sc.get("coin_r", 165), t, lines, enter=not instant)
     m, local = speaking(lines, t)
     if m is None:
         past = [l for l in lines if l["at"] <= t]
         m = past[-1] if past else None; local = (t - m["at"]) if m else 0
+        if m is None and instant and lines:
+            m, local = lines[0], 0.35
     if m and sc.get("bubble", True):
         fm = font(R.F_BOLD, S(50))
         rows, rh, sp = layout_words([m["text"]], fm, S(800))
