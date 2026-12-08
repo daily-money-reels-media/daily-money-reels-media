@@ -201,8 +201,9 @@ def render_frame(ctx, idx, sc, t, before, total):
             k = 1 - (t - hit) / 0.25
             dx = int(math.sin((t - hit) * 90) * 14 * k); dy = int(math.cos((t - hit) * 70) * 10 * k)
             sh = Image.new("RGB", img.size, ctx.th["bg"]); sh.paste(img, (dx, dy)); img = sh
-            flash = Image.new("RGB", img.size, ctx.th["accent"])
-            img = Image.blend(img, flash, 0.10 * k)
+            if hit > 0.05:   # no wash-out flash on a reel's opening frame
+                flash = Image.new("RGB", img.size, ctx.th["accent"])
+                img = Image.blend(img, flash, 0.10 * k)
     # mascot overlay on non-host scenes
     if sc.get("coin") and sc["type"] not in ("host", "versus"):
         import coin
