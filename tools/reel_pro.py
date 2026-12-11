@@ -278,6 +278,17 @@ def build_audio(spec, total, out):
         for tk in sc.get("ticks", []):
             s0 = int((before + tk) * SR); m = int(0.04 * SR); x = tt(m)
             if s0 + m < n: sfx[s0:s0 + m] += 0.2 * np.exp(-x * 120) * np.sin(2 * np.pi * 2400 * x)
+        for kc in sc.get("kaching", []):   # cash register: bell + coin rattle
+            s0 = int((before + kc) * SR); m = int(0.7 * SR); x = tt(m)
+            if s0 + m < n:
+                bell = np.exp(-x * 5) * (np.sin(2 * np.pi * 1568 * x) + 0.6 * np.sin(2 * np.pi * 2093 * x) + 0.3 * np.sin(2 * np.pi * 3136 * x))
+                rattle = np.exp(-x * 30) * np.random.default_rng(int(kc * 100)).standard_normal(m) * 0.5
+                sfx[s0:s0 + m] += 0.16 * bell + 0.10 * rattle
+        for vb in sc.get("vibrate", []):   # phone buzz
+            s0 = int((before + vb) * SR); m = int(0.35 * SR); x = tt(m)
+            if s0 + m < n:
+                env = (np.sin(2 * np.pi * 9 * x) > 0).astype(float)
+                sfx[s0:s0 + m] += 0.22 * env * np.sign(np.sin(2 * np.pi * 165 * x)) * np.minimum(1, (0.35 - x) / 0.03)
         for bz in sc.get("buzz_sfx", []):
             s0 = int((before + bz) * SR); m = int(0.5 * SR); x = tt(m)
             if s0 + m < n:
@@ -312,6 +323,7 @@ def main():
     R.SCENES["stage"] = scene_stage
     import coin
     R.SCENES["host"] = coin.scene_host; R.SCENES["versus"] = coin.scene_versus; R.SCENES["hook"] = coin.scene_hook
+    import story; R.SCENES["story"] = story.scene_story
     ctx = R.Ctx(spec)
     scenes = spec["scenes"]; total = sum(s["duration"] for s in scenes)
     if "--frames" in sys.argv:
