@@ -75,7 +75,7 @@ def draw_bill(d, cx, cy, r, t=0.0, talk=0.0, blink=False, mood="smile", wave=0.0
 
 
 # ---------------- backgrounds ----------------
-def bg_store(d, t):
+def bg_store(d, t, reg="PAY IN 4"):
     d.rectangle([0, 0, S(1080), S(1920)], fill=(250, 238, 220, 255))
     d.rectangle([0, S(1330), S(1080), S(1920)], fill=(214, 190, 160, 255))
     for i in range(0, 1080, 120):
@@ -94,7 +94,7 @@ def bg_store(d, t):
     d.rectangle([S(560), S(1000), S(1080), S(1040)], fill=(150, 110, 80, 255))
     d.rounded_rectangle([S(820), S(860), S(1010), S(1000)], radius=S(14), fill=(70, 74, 86, 255))
     d.rounded_rectangle([S(840), S(880), S(990), S(930)], radius=S(8), fill=(140, 230, 170, 255))
-    text_center(d, (S(915), S(905)), "PAY IN 4", font(R.F_BLACK, S(26)), (30, 60, 40, 255))
+    text_center(d, (S(915), S(905)), reg, font(R.F_BLACK, S(26)), (30, 60, 40, 255))
     # garland
     for i in range(12):
         x = 40 + i * 90
@@ -315,7 +315,7 @@ def scene_story(ctx, sc, t, layer):
     d = ImageDraw.Draw(layer)
     bg = sc.get("bg", "plain")
     if bg == "store":
-        bg_store(d, t)
+        bg_store(d, t, sc.get("register_text", "PAY IN 4"))
     elif bg == "home":
         bg_home(d, t)
     else:
@@ -353,6 +353,8 @@ def _prop(d, layer, ctx, p, t):
         prop_dots(d, ctx, p, t)
     elif ty == "note":
         prop_note(d, p, t)
+    elif ty == "sweater":
+        prop_sweater(d, p, t)
     elif ty == "drawer_cards":
         prop_drawer_cards(d, p, t)
 
@@ -385,3 +387,34 @@ def prop_drawer_cards(d, p, t):
         d.polygon(pts, fill=cols[i % 4] + (255,), outline=INK + (255,))
         if clamp((t - tt) / 0.45) > 0.8:
             text_center(d, (S(cx), S(cy)), c["label"], fl, (255, 255, 255, 255))
+
+
+def prop_sweater(d, p, t):
+    """An ugly holiday sweater with Bill's face knitted on it."""
+    if t < p.get("t", 0) or t > p.get("until", 999):
+        return
+    k = ease_out_back(clamp((t - p.get("t", 0)) / 0.35), 1.6) if p.get("t", 0) > -1 else 1.0
+    x, y, sc_ = p["x"], p["y"], p.get("scale", 1.0) * k
+    sway = math.sin(t * 2.5) * 4
+    x += sway
+    R_, W_ = (200, 40, 50), (255, 255, 255)
+    def P(px, py): return (S(x + px * sc_), S(y + py * sc_))
+    # sleeves
+    d.polygon([P(-150, -110), P(-250, 40), P(-200, 70), P(-120, -20)], fill=R_ + (255,), outline=INK + (255,))
+    d.polygon([P(150, -110), P(250, 40), P(200, 70), P(120, -20)], fill=R_ + (255,), outline=INK + (255,))
+    # body
+    d.polygon([P(-150, -120), P(150, -120), P(140, 150), P(-140, 150)], fill=R_ + (255,), outline=INK + (255,))
+    d.ellipse([P(-50, -140)[0], P(-50, -140)[1], P(50, -95)[0], P(50, -95)[1]], fill=(150, 20, 30, 255), outline=INK + (255,))
+    # zigzag bands
+    for yy in (-70, 110):
+        pts = [P(-140 + i * 28, yy + (12 if i % 2 else -12)) for i in range(11)]
+        d.line(pts, fill=W_ + (255,), width=S(7 * sc_))
+    # Bill face patch
+    d.rounded_rectangle([P(-70, -35)[0], P(-70, -35)[1], P(70, 60)[0], P(70, 60)[1]], radius=S(10 * sc_), fill=(126, 190, 120, 255), outline=INK + (255,), width=S(3))
+    for ex in (-25, 25):
+        d.ellipse([P(ex - 10, -12)[0], P(ex - 10, -12)[1], P(ex + 10, -12 + 22)[0], P(ex + 10, 10)[1]], fill=W_ + (255,), outline=INK + (255,))
+        d.ellipse([P(ex - 5, -4)[0], P(ex - 5, -4)[1], P(ex + 5, 8)[0], P(ex + 5, 8)[1]], fill=INK + (255,))
+    d.arc([P(-28, 10)[0], P(-28, 10)[1], P(28, 45)[0], P(28, 45)[1]], 20, 160, fill=INK + (255,), width=S(4 * sc_))
+    for sx in (-1, 1):   # snowflake dots
+        for yy in (-100, 130):
+            d.ellipse([P(sx * 100 - 8, yy - 8)[0], P(sx * 100 - 8, yy - 8)[1], P(sx * 100 + 8, yy + 8)[0], P(sx * 100 + 8, yy + 8)[1]], fill=W_ + (255,))
